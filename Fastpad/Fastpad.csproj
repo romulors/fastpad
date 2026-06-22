@@ -17,4 +17,10 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Lang\pt.json" LogicalName="Fastpad.Lang.pt.json" />
+    <EmbeddedResource Include="Lang\en.json" LogicalName="Fastpad.Lang.en.json" />
+    <EmbeddedResource Include="Lang\es.json" LogicalName="Fastpad.Lang.es.json" />
+  </ItemGroup>
+
 </Project>

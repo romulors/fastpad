@@ -93,11 +93,11 @@ public partial class MainWindow : Window
     private void UpdateWindowTitle()
     {
         string fileName = string.IsNullOrEmpty(currentFilePath)
-            ? L("Untitled")
+            ? Localization("Untitled")
             : Path.GetFileName(currentFilePath);
         Title = isTextChanged
-            ? $"{fileName}* - {L("AppTitle")}"
-            : $"{fileName} - {L("AppTitle")}";
+            ? $"{fileName}* - {Localization("AppTitle")}"
+            : $"{fileName} - {Localization("AppTitle")}";
     }
 
     private void MainTextBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -107,7 +107,7 @@ public partial class MainWindow : Window
             isTextChanged = true;
             UpdateWindowTitle();
         }
-        UpdateStatusText();
+        UpdateStatusBar();
         UpdateLineNumbers();
     }
 

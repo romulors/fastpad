@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Printing;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 
@@ -30,47 +28,30 @@ public partial class MainWindow
         var theme = ThemeManager.Current;
         bool isDark = theme.Mode == AppThemeMode.Dark;
 
-        // ── Colour palette (same logic as ApplyDialogTheme) ──────────────────
-        var winBg    = theme.BrWindowBg;
-        var winFg    = theme.BrMenuFg;
+        // ── Colour palette (derived from theme via DialogThemeHelper) ────────
         var menuBg   = theme.BrMenuBg;
         var menuFg   = theme.BrMenuFg;
         var bgColor  = theme.MenuBackground;
-        bool isLight = (bgColor.R + bgColor.G + bgColor.B) / 3 > 128;
+        bool isLight = DialogThemeHelper.IsLightColor(bgColor);
 
-        var hlColor = isLight
-            ? Color.FromRgb(0xCC, 0xE8, 0xFF)
-            : Color.FromArgb(255,
-                (byte)Math.Min(255, bgColor.R + 40),
-                (byte)Math.Min(255, bgColor.G + 40),
-                (byte)Math.Min(255, bgColor.B + 40));
-        var hlBrush = new SolidColorBrush(hlColor);
-
-        var borderColor = isLight
-            ? Color.FromRgb(0xD0, 0xD0, 0xD0)
-            : Color.FromArgb(255,
-                (byte)Math.Min(255, bgColor.R + 35),
-                (byte)Math.Min(255, bgColor.G + 35),
-                (byte)Math.Min(255, bgColor.B + 35));
-        var borderBrush = new SolidColorBrush(borderColor);
+        var hlBrush     = new SolidColorBrush(DialogThemeHelper.ComputeHighlightColor(bgColor));
+        var borderBrush = new SolidColorBrush(DialogThemeHelper.ComputeBorderColor(bgColor));
 
         // Slightly darker toolbar background
-        var toolbarBgColor = isLight
+        var toolbarBg = new SolidColorBrush(isLight
             ? Color.FromRgb(0xE8, 0xE8, 0xE8)
             : Color.FromArgb(255,
                 (byte)Math.Max(0, bgColor.R - 10),
                 (byte)Math.Max(0, bgColor.G - 10),
-                (byte)Math.Max(0, bgColor.B - 10));
-        var toolbarBg = new SolidColorBrush(toolbarBgColor);
+                (byte)Math.Max(0, bgColor.B - 10)));
 
         // Canvas area background (dark surround behind pages)
-        var canvasBgColor = isLight
+        var canvasBg = new SolidColorBrush(isLight
             ? Color.FromRgb(0xA0, 0xA0, 0xA0)
             : Color.FromArgb(255,
                 (byte)Math.Max(0, bgColor.R - 30),
                 (byte)Math.Max(0, bgColor.G - 30),
-                (byte)Math.Max(0, bgColor.B - 30));
-        var canvasBg = new SolidColorBrush(canvasBgColor);
+                (byte)Math.Max(0, bgColor.B - 30)));
 
         // ── Page geometry ─────────────────────────────────────────────────────
         double pageW = pageLandscape ? selectedPaper.HeightPx : selectedPaper.WidthPx;
@@ -178,8 +159,11 @@ public partial class MainWindow
                     y += lineH * z;
                 }
 
-                // Header
+                // Header & Footer
                 string headerText = ExpandHeaderFooter(pageHeader, p + 1, pageCount);
+                string footerText = ExpandHeaderFooter(pageFooter, p + 1, pageCount);
+                var paperCanvas = new Canvas { Width = pageW * z, Height = pageH * z };
+
                 if (!string.IsNullOrEmpty(headerText))
                 {
                     var htb = new TextBlock
@@ -191,51 +175,26 @@ public partial class MainWindow
                     };
                     Canvas.SetLeft(htb, mLeft * z);
                     Canvas.SetTop(htb,  mTop  * 0.4 * z);
-                    var paperCanvas = new Canvas { Width = pageW * z, Height = pageH * z };
                     paperCanvas.Children.Add(htb);
-                    paperCanvas.Children.Add(cv);
-
-                    // Footer
-                    string footerText = ExpandHeaderFooter(pageFooter, p + 1, pageCount);
-                    if (!string.IsNullOrEmpty(footerText))
-                    {
-                        var ftb = new TextBlock
-                        {
-                            Text       = footerText,
-                            FontFamily = MainTextBox.FontFamily,
-                            FontSize   = fontSize * 0.85 * z,
-                            Foreground = Brushes.Gray
-                        };
-                        Canvas.SetLeft(ftb, mLeft * z);
-                        Canvas.SetTop(ftb,  (mTop + printH + mBottom * 0.4) * z);
-                        paperCanvas.Children.Add(ftb);
-                    }
-
-                    paper.Child = paperCanvas;
                 }
-                else
+
+                paperCanvas.Children.Add(cv);
+
+                if (!string.IsNullOrEmpty(footerText))
                 {
-                    // Footer only (no header)
-                    var paperCanvas = new Canvas { Width = pageW * z, Height = pageH * z };
-                    paperCanvas.Children.Add(cv);
-
-                    string footerText = ExpandHeaderFooter(pageFooter, p + 1, pageCount);
-                    if (!string.IsNullOrEmpty(footerText))
+                    var ftb = new TextBlock
                     {
-                        var ftb = new TextBlock
-                        {
-                            Text       = footerText,
-                            FontFamily = MainTextBox.FontFamily,
-                            FontSize   = fontSize * 0.85 * z,
-                            Foreground = Brushes.Gray
-                        };
-                        Canvas.SetLeft(ftb, mLeft * z);
-                        Canvas.SetTop(ftb,  (mTop + printH + mBottom * 0.4) * z);
-                        paperCanvas.Children.Add(ftb);
-                    }
-
-                    paper.Child = paperCanvas;
+                        Text       = footerText,
+                        FontFamily = MainTextBox.FontFamily,
+                        FontSize   = fontSize * 0.85 * z,
+                        Foreground = Brushes.Gray
+                    };
+                    Canvas.SetLeft(ftb, mLeft * z);
+                    Canvas.SetTop(ftb,  (mTop + printH + mBottom * 0.4) * z);
+                    paperCanvas.Children.Add(ftb);
                 }
+
+                paper.Child = paperCanvas;
 
                 pages[p] = paper;
             }
@@ -245,7 +204,7 @@ public partial class MainWindow
         // ── Window ────────────────────────────────────────────────────────────
         var previewWin = new Window
         {
-            Title  = L("Menu_PrintPreview"),
+            Title  = Localization("Menu_PrintPreview"),
             Width  = 780, Height = 700,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner       = this,
@@ -284,7 +243,7 @@ public partial class MainWindow
                 MinWidth = 30
             };
             // Apply theme colours manually (toolbar buttons share menuBg palette)
-            var btnTemplate = BuildDialogButtonTemplate(menuBg, menuFg, hlBrush, borderBrush);
+            var btnTemplate = DialogThemeHelper.BuildDialogButtonTemplate(menuBg, menuFg, hlBrush, borderBrush);
             btn.Background       = menuBg;
             btn.Foreground       = menuFg;
             btn.BorderBrush      = borderBrush;
@@ -293,7 +252,7 @@ public partial class MainWindow
             return btn;
         }
 
-        var btnPrint  = MakeToolBtn(L("PrintPreview_Print"), L("Menu_Print").Replace("_",""));
+        var btnPrint  = MakeToolBtn(Localization("PrintPreview_Print"), Localization("Menu_Print").Replace("_",""));
         var btnZoomIn = MakeToolBtn("+",  "Zoom in");
         var btnZoomOut= MakeToolBtn("−",  "Zoom out");
         var btnFit    = MakeToolBtn("⊡",  "Fit page");
@@ -405,7 +364,7 @@ public partial class MainWindow
                 double areaW = pd.PrintableAreaWidth;
                 double areaH = pd.PrintableAreaHeight;
                 var paginator = BuildPaginator(areaW, areaH);
-                pd.PrintDocument(paginator, currentFilePath ?? L("Untitled"));
+                pd.PrintDocument(paginator, currentFilePath ?? Localization("Untitled"));
             }
         };
 
@@ -442,7 +401,7 @@ public partial class MainWindow
 
     private string ExpandHeaderFooter(string template, int page, int totalPages)
     {
-        string fileName = string.IsNullOrEmpty(currentFilePath) ? L("Untitled") : Path.GetFileName(currentFilePath);
+        string fileName = string.IsNullOrEmpty(currentFilePath) ? Localization("Untitled") : Path.GetFileName(currentFilePath);
         return template
             .Replace("&f", fileName)
             .Replace("&F", fileName)

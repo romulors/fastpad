@@ -10,19 +10,29 @@ namespace Fastpad;
 
 public partial class MainWindow
 {
-    // ── Find Dialog ──────────────────────────────────────────────────────────
-    private void ShowFindDialog()
+    /// <summary>
+    /// Creates a standard modal dialog window with CenterOwner placement,
+    /// NoResize, SingleBorderWindow, and applies the current dialog theme.
+    /// </summary>
+    private Window CreateDialogWindow(string title, double width, double height)
     {
         var dlg = new Window
         {
-            Title  = L("Find_Title"),
-            Width  = 430, Height = 175,
+            Title  = title,
+            Width  = width, Height = height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner       = this,
             ResizeMode  = ResizeMode.NoResize,
             WindowStyle = WindowStyle.SingleBorderWindow
         };
         ApplyDialogTheme(dlg);
+        return dlg;
+    }
+
+    // ── Find Dialog ──────────────────────────────────────────────────────────
+    private void ShowFindDialog()
+    {
+        var dlg = CreateDialogWindow(Localization("Find_Title"), 430, 175);
 
         // ── Root: left area | right column (buttons) ─────────────────────────
         var root = new Grid { Margin = new Thickness(10, 10, 10, 10) };
@@ -43,15 +53,15 @@ public partial class MainWindow
         root.Children.Add(leftGrid);
 
         // Row 0: Localizar label + textbox
-        var lbl = new TextBlock { Text = L("Find_Label"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var lbl = new TextBlock { Text = Localization("Find_Label"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         Grid.SetRow(lbl, 0); Grid.SetColumn(lbl, 0); leftGrid.Children.Add(lbl);
         var findBox = new TextBox { Text = lastFindQuery };
         Grid.SetRow(findBox, 0); Grid.SetColumn(findBox, 1); leftGrid.Children.Add(findBox);
 
         // Row 2–4: checkboxes
-        var cbMatchCase    = new CheckBox { Content = L("Find_MatchCase"),    IsChecked = findMatchCase,    Margin = new Thickness(0, 0, 0, 4) };
-        var cbWrapAround   = new CheckBox { Content = L("Find_WrapAround"),   Margin = new Thickness(0, 0, 0, 4) };
-        var cbHighlightAll = new CheckBox { Content = L("Find_HighlightAll"), IsChecked = findHighlightAll };
+        var cbMatchCase    = new CheckBox { Content = Localization("Find_MatchCase"),    IsChecked = findMatchCase,    Margin = new Thickness(0, 0, 0, 4) };
+        var cbWrapAround   = new CheckBox { Content = Localization("Find_WrapAround"),   Margin = new Thickness(0, 0, 0, 4) };
+        var cbHighlightAll = new CheckBox { Content = Localization("Find_HighlightAll"), IsChecked = findHighlightAll };
         Grid.SetRow(cbMatchCase,    2); Grid.SetColumnSpan(cbMatchCase,    2); leftGrid.Children.Add(cbMatchCase);
         Grid.SetRow(cbWrapAround,   3); Grid.SetColumnSpan(cbWrapAround,   2); leftGrid.Children.Add(cbWrapAround);
         Grid.SetRow(cbHighlightAll, 4); Grid.SetColumnSpan(cbHighlightAll, 2); leftGrid.Children.Add(cbHighlightAll);
@@ -62,8 +72,8 @@ public partial class MainWindow
         root.Children.Add(btnStack);
 
         var btnPad = new Thickness(6, 3, 6, 3);
-        var btnNext  = new Button { Content = L("Find_Next"),  Padding = btnPad, MinWidth = 110, Margin = new Thickness(0, 0, 0, 4) };
-        var btnClose = new Button { Content = L("Find_Close"), Padding = btnPad, MinWidth = 110 };
+        var btnNext  = new Button { Content = Localization("Find_Next"),  Padding = btnPad, MinWidth = 110, Margin = new Thickness(0, 0, 0, 4) };
+        var btnClose = new Button { Content = Localization("Find_Close"), Padding = btnPad, MinWidth = 110 };
         btnStack.Children.Add(btnNext);
         btnStack.Children.Add(btnClose);
 
@@ -95,7 +105,7 @@ public partial class MainWindow
                 var matches = FindAllMatches(q, mc);
                 int cur = matches.FindIndex(m => m.start == lastFindIndex);
                 RefreshHighlightAdorner(q, mc, cur);
-                countLabel.Text       = string.Format(L("Find_Count"), matches.Count);
+                countLabel.Text       = string.Format(Localization("Find_Count"), matches.Count);
                 countLabel.Visibility = Visibility.Visible;
             }
             else
@@ -144,17 +154,28 @@ public partial class MainWindow
         dlg.ShowDialog();
     }
 
-    private void DoFindNext(string query, bool matchCase)
+    /// <summary>
+    /// Searches <paramref name="text"/> for <paramref name="query"/> starting after
+    /// <paramref name="lastIndex"/>, wrapping around to the beginning if not found.
+    /// Returns the index of the next match, or -1 if none.
+    /// </summary>
+    private static int FindNextIndex(string text, string query, int lastIndex, bool matchCase)
     {
-        string text = MainTextBox.Text;
         var comp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
-        int start = (lastFindIndex >= 0) ? lastFindIndex + query.Length : 0;
+        int start = (lastIndex >= 0) ? lastIndex + query.Length : 0;
         if (start >= text.Length) start = 0;
 
         int idx = text.IndexOf(query, start, comp);
         if (idx < 0 && start > 0)
             idx = text.IndexOf(query, 0, comp); // wrap around
+
+        return idx;
+    }
+
+    private void DoFindNext(string query, bool matchCase)
+    {
+        int idx = FindNextIndex(MainTextBox.Text, query, lastFindIndex, matchCase);
 
         if (idx >= 0)
         {
@@ -174,8 +195,8 @@ public partial class MainWindow
         else
         {
             ShowMsgDialog(
-                string.Format(L("Find_NotFound"), query),
-                L("Find_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+                string.Format(Localization("Find_NotFound"), query),
+                Localization("Find_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             lastFindIndex = -1;
         }
     }
@@ -183,16 +204,7 @@ public partial class MainWindow
     // ── Replace Dialog ────────────────────────────────────────────────────────
     private void ShowReplaceDialog()
     {
-        var dlg = new Window
-        {
-            Title  = L("Replace_Title"),
-            Width  = 430, Height = 215,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner       = this,
-            ResizeMode  = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.SingleBorderWindow
-        };
-        ApplyDialogTheme(dlg);
+        var dlg = CreateDialogWindow(Localization("Replace_Title"), 430, 215);
 
         // ── Root: left area (labels+inputs+checkboxes) | right column (buttons)
         var root = new Grid { Margin = new Thickness(10, 10, 10, 10) };
@@ -214,22 +226,22 @@ public partial class MainWindow
         root.Children.Add(leftGrid);
 
         // Row 0: Localizar
-        var lbl0 = new TextBlock { Text = L("Replace_Find"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var lbl0 = new TextBlock { Text = Localization("Replace_Find"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         Grid.SetRow(lbl0, 0); Grid.SetColumn(lbl0, 0); leftGrid.Children.Add(lbl0);
         var findBox = new TextBox { Text = lastFindQuery };
         Grid.SetRow(findBox, 0); Grid.SetColumn(findBox, 1); leftGrid.Children.Add(findBox);
 
         // Row 2: Substituir por
-        var lbl1 = new TextBlock { Text = L("Replace_With"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        var lbl1 = new TextBlock { Text = Localization("Replace_With"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
         Grid.SetRow(lbl1, 2); Grid.SetColumn(lbl1, 0); leftGrid.Children.Add(lbl1);
         var replaceBox = new TextBox();
         Grid.SetRow(replaceBox, 2); Grid.SetColumn(replaceBox, 1); leftGrid.Children.Add(replaceBox);
 
         // Row 4–5: checkboxes
-        var cbMatchCase = new CheckBox { Content = L("Find_MatchCase"), IsChecked = findMatchCase, Margin = new Thickness(0, 0, 0, 4) };
+        var cbMatchCase = new CheckBox { Content = Localization("Find_MatchCase"), IsChecked = findMatchCase, Margin = new Thickness(0, 0, 0, 4) };
         Grid.SetRow(cbMatchCase, 4); Grid.SetColumnSpan(cbMatchCase, 2); leftGrid.Children.Add(cbMatchCase);
 
-        var cbWrapAround = new CheckBox { Content = L("Find_WrapAround"), Margin = new Thickness(0, 0, 0, 0) };
+        var cbWrapAround = new CheckBox { Content = Localization("Find_WrapAround"), Margin = new Thickness(0, 0, 0, 0) };
         Grid.SetRow(cbWrapAround, 5); Grid.SetColumnSpan(cbWrapAround, 2); leftGrid.Children.Add(cbWrapAround);
 
         // ── Right: vertical stack of buttons ─────────────────────────────────
@@ -239,10 +251,10 @@ public partial class MainWindow
 
         var btnW  = new Thickness(0, 0, 0, 4);
         var btnPad = new Thickness(6, 3, 6, 3);
-        var btnFind       = new Button { Content = L("Replace_Next"),       Padding = btnPad, Margin = btnW, MinWidth = 110 };
-        var btnReplace    = new Button { Content = L("Replace_Replace"),    Padding = btnPad, Margin = btnW, MinWidth = 110 };
-        var btnReplaceAll = new Button { Content = L("Replace_ReplaceAll"), Padding = btnPad, Margin = btnW, MinWidth = 110 };
-        var btnClose      = new Button { Content = L("Replace_Close"),      Padding = btnPad, Margin = new Thickness(0), MinWidth = 110 };
+        var btnFind       = new Button { Content = Localization("Replace_Next"),       Padding = btnPad, Margin = btnW, MinWidth = 110 };
+        var btnReplace    = new Button { Content = Localization("Replace_Replace"),    Padding = btnPad, Margin = btnW, MinWidth = 110 };
+        var btnReplaceAll = new Button { Content = Localization("Replace_ReplaceAll"), Padding = btnPad, Margin = btnW, MinWidth = 110 };
+        var btnClose      = new Button { Content = Localization("Replace_Close"),      Padding = btnPad, Margin = new Thickness(0), MinWidth = 110 };
         btnStack.Children.Add(btnFind);
         btnStack.Children.Add(btnReplace);
         btnStack.Children.Add(btnReplaceAll);
@@ -280,19 +292,11 @@ public partial class MainWindow
 
     private void DoReplaceNext(string find, string replace, bool matchCase)
     {
-        string text = MainTextBox.Text;
-        var comp = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-
-        int start = (lastFindIndex >= 0) ? lastFindIndex + find.Length : 0;
-        if (start >= text.Length) start = 0;
-
-        int idx = text.IndexOf(find, start, comp);
-        if (idx < 0 && start > 0)
-            idx = text.IndexOf(find, 0, comp);
+        int idx = FindNextIndex(MainTextBox.Text, find, lastFindIndex, matchCase);
 
         if (idx >= 0)
         {
-            MainTextBox.Text   = text.Remove(idx, find.Length).Insert(idx, replace);
+            MainTextBox.Text = MainTextBox.Text.Remove(idx, find.Length).Insert(idx, replace);
             MainTextBox.Focus();
             MainTextBox.Select(idx, replace.Length);
             lastFindIndex = idx;
@@ -300,8 +304,8 @@ public partial class MainWindow
         else
         {
             ShowMsgDialog(
-                string.Format(L("Replace_NoMatches"), find),
-                L("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+                string.Format(Localization("Replace_NoMatches"), find),
+                Localization("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
             lastFindIndex = -1;
         }
     }
@@ -327,30 +331,21 @@ public partial class MainWindow
             MainTextBox.Text = sb.ToString();
             lastFindIndex    = -1;
             ShowMsgDialog(
-                string.Format(L("Replace_AllDone"), count),
-                L("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+                string.Format(Localization("Replace_AllDone"), count),
+                Localization("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
             ShowMsgDialog(
-                string.Format(L("Replace_NoMatches"), find),
-                L("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+                string.Format(Localization("Replace_NoMatches"), find),
+                Localization("Replace_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
     // ── Go To Dialog ──────────────────────────────────────────────────────────
     private void ShowGoToDialog()
     {
-        var dlg = new Window
-        {
-            Title = L("GoTo_Title"),
-            Width = 260, Height = 120,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = this,
-            ResizeMode = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.SingleBorderWindow
-        };
-        ApplyDialogTheme(dlg);
+        var dlg = CreateDialogWindow(Localization("GoTo_Title"), 260, 120);
 
         // Layout: outer Grid 2 rows (label+input | buttons)
         var outer = new Grid { Margin = new Thickness(10, 10, 10, 10) };
@@ -362,7 +357,7 @@ public partial class MainWindow
         var inputRow = new StackPanel { Orientation = Orientation.Horizontal };
         inputRow.Children.Add(new TextBlock
         {
-            Text              = L("GoTo_Label"),
+            Text              = Localization("GoTo_Label"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin            = new Thickness(0, 0, 8, 0)
         });
@@ -373,8 +368,8 @@ public partial class MainWindow
 
         // Row 2: buttons right-aligned
         var btnPanel  = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var btnOk     = new Button { Content = L("GoTo_OK"),     Width = 75, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(0, 3, 0, 3) };
-        var btnCancel = new Button { Content = L("GoTo_Cancel"), Width = 75, Padding = new Thickness(0, 3, 0, 3) };
+        var btnOk     = new Button { Content = Localization("GoTo_OK"),     Width = 75, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(0, 3, 0, 3) };
+        var btnCancel = new Button { Content = Localization("GoTo_Cancel"), Width = 75, Padding = new Thickness(0, 3, 0, 3) };
         btnPanel.Children.Add(btnOk);
         btnPanel.Children.Add(btnCancel);
         Grid.SetRow(btnPanel, 2);
@@ -386,7 +381,7 @@ public partial class MainWindow
         {
             if (!int.TryParse(lineBox.Text, out int lineNum) || lineNum < 1)
             {
-                ShowMsgDialog(L("GoTo_Invalid"), L("GoTo_Title"),
+                ShowMsgDialog(Localization("GoTo_Invalid"), Localization("GoTo_Title"),
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

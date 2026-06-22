@@ -14,11 +14,11 @@ public partial class MainWindow
         if (!isTextChanged) return true;
 
         string fileName = string.IsNullOrEmpty(currentFilePath)
-            ? L("Untitled")
+            ? Localization("Untitled")
             : Path.GetFileName(currentFilePath);
         var result = ShowMsgDialog(
-            string.Format(L("Msg_SaveChanges"), fileName),
-            L("AppTitle"),
+            string.Format(Localization("Msg_SaveChanges"), fileName),
+            Localization("AppTitle"),
             MessageBoxButton.YesNoCancel,
             MessageBoxImage.Warning);
 
@@ -49,7 +49,7 @@ public partial class MainWindow
         var dlg = new OpenFileDialog
         {
             Filter = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            Title  = L("Menu_Open").Replace("_", "").Replace(".", "")
+            Title  = Localization("Menu_Open").Replace("_", "").Replace(".", "")
         };
 
         if (dlg.ShowDialog() == true)
@@ -77,7 +77,7 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                ShowMsgDialog($"Error opening file: {ex.Message}", L("AppTitle"),
+                ShowMsgDialog($"Error opening file: {ex.Message}", Localization("AppTitle"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
@@ -96,9 +96,9 @@ public partial class MainWindow
         var dlg = new SaveFileDialog
         {
             Filter   = "Text Files (*.txt)|*.txt|All Files (*.*)|*.*",
-            Title    = L("Menu_SaveAs").Replace("_", "").Replace(".", ""),
+            Title    = Localization("Menu_SaveAs").Replace("_", "").Replace(".", ""),
             FileName = string.IsNullOrEmpty(currentFilePath)
-                ? L("Untitled")
+                ? Localization("Untitled")
                 : Path.GetFileNameWithoutExtension(currentFilePath)
         };
 
@@ -127,7 +127,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            ShowMsgDialog($"Error saving file: {ex.Message}", L("AppTitle"),
+            ShowMsgDialog($"Error saving file: {ex.Message}", Localization("AppTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

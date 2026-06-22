@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,6 +10,25 @@ namespace Fastpad;
 public partial class MainWindow
 {
     // ── Status Bar ──────────────────────────────────────────────────────────
+
+    /// <summary>Returns the display name for a <see cref="FileEncoding"/> value.</summary>
+    private static string EncodingDisplayName(FileEncoding enc) => enc switch
+    {
+        FileEncoding.UTF8    => "UTF-8",
+        FileEncoding.UTF8BOM => "UTF-8 BOM",
+        FileEncoding.UTF16LE => "UTF-16 LE",
+        FileEncoding.UTF16BE => "UTF-16 BE",
+        FileEncoding.ANSI    => "ANSI",
+        _                    => "UTF-8"
+    };
+
+    /// <summary>Opens a <see cref="ContextMenu"/> positioned above the given element.</summary>
+    private static void ShowContextMenuAbove(ContextMenu menu, UIElement target)
+    {
+        menu.PlacementTarget = target;
+        menu.Placement       = PlacementMode.Top;
+        menu.IsOpen          = true;
+    }
 
     private void UpdateStatusBar()
     {
@@ -24,7 +42,7 @@ public partial class MainWindow
             if (text[i] == '\n') { lineNumber++; colNumber = 1; }
             else colNumber++;
         }
-        StatusText.Text = $"{L("Status_Ln")} {lineNumber}, {L("Status_Col")} {colNumber}";
+        StatusText.Text = $"{Localization("Status_Ln")} {lineNumber}, {Localization("Status_Col")} {colNumber}";
 
         // ── Zoom ──────────────────────────────────────────────────────────────
         StatusZoom.Text = $"{_zoomPercent}%";
@@ -32,27 +50,15 @@ public partial class MainWindow
         // ── Line Ending ───────────────────────────────────────────────────────
         StatusLineEnding.Text = _lineEnding switch
         {
-            LineEnding.CRLF => L("Status_CRLF"),
-            LineEnding.LF   => L("Status_LF"),
-            LineEnding.CR   => L("Status_CR"),
+            LineEnding.CRLF => Localization("Status_CRLF"),
+            LineEnding.LF   => Localization("Status_LF"),
+            LineEnding.CR   => Localization("Status_CR"),
             _               => "CRLF"
         };
 
         // ── Encoding ──────────────────────────────────────────────────────────
-        StatusEncoding.Text = _encoding switch
-        {
-            FileEncoding.UTF8    => "UTF-8",
-            FileEncoding.UTF8BOM => "UTF-8 BOM",
-            FileEncoding.UTF16LE => "UTF-16 LE",
-            FileEncoding.UTF16BE => "UTF-16 BE",
-            FileEncoding.ANSI    => "ANSI",
-            _                    => "UTF-8"
-        };
+        StatusEncoding.Text = EncodingDisplayName(_encoding);
     }
-
-    // Keep old name as a wrapper so existing call-sites keep compiling
-    // (will remove after all callers are updated)
-    private void UpdateStatusText() => UpdateStatusBar();
 
     // ── Zoom ─────────────────────────────────────────────────────────────────
 
@@ -88,13 +94,11 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
         menu.Items.Add(new Separator());
-        var restoreItem = new MenuItem { Header = L("Status_ZoomRestore") };
+        var restoreItem = new MenuItem { Header = Localization("Status_ZoomRestore") };
         restoreItem.Click += (_, _) => ApplyZoom(100);
         menu.Items.Add(restoreItem);
 
-        menu.PlacementTarget = (UIElement)sender;
-        menu.Placement       = PlacementMode.Top;
-        menu.IsOpen          = true;
+        ShowContextMenuAbove(menu, (UIElement)sender);
     }
 
     // ── Line Ending ──────────────────────────────────────────────────────────
@@ -128,13 +132,11 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
 
-        AddLE(L("Status_CRLF"), LineEnding.CRLF);
-        AddLE(L("Status_LF"),   LineEnding.LF);
-        AddLE(L("Status_CR"),   LineEnding.CR);
+        AddLE(Localization("Status_CRLF"), LineEnding.CRLF);
+        AddLE(Localization("Status_LF"),   LineEnding.LF);
+        AddLE(Localization("Status_CR"),   LineEnding.CR);
 
-        menu.PlacementTarget = (UIElement)sender;
-        menu.Placement       = PlacementMode.Top;
-        menu.IsOpen          = true;
+        ShowContextMenuAbove(menu, (UIElement)sender);
     }
 
     // ── Encoding ─────────────────────────────────────────────────────────────
@@ -150,15 +152,13 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
 
-        AddEnc("UTF-8",    FileEncoding.UTF8);
-        AddEnc("UTF-8 BOM", FileEncoding.UTF8BOM);
-        AddEnc("UTF-16 LE", FileEncoding.UTF16LE);
-        AddEnc("UTF-16 BE", FileEncoding.UTF16BE);
-        AddEnc("ANSI",     FileEncoding.ANSI);
+        AddEnc(EncodingDisplayName(FileEncoding.UTF8),    FileEncoding.UTF8);
+        AddEnc(EncodingDisplayName(FileEncoding.UTF8BOM), FileEncoding.UTF8BOM);
+        AddEnc(EncodingDisplayName(FileEncoding.UTF16LE), FileEncoding.UTF16LE);
+        AddEnc(EncodingDisplayName(FileEncoding.UTF16BE), FileEncoding.UTF16BE);
+        AddEnc(EncodingDisplayName(FileEncoding.ANSI),    FileEncoding.ANSI);
 
-        menu.PlacementTarget = (UIElement)sender;
-        menu.Placement       = PlacementMode.Top;
-        menu.IsOpen          = true;
+        ShowContextMenuAbove(menu, (UIElement)sender);
     }
 
     // ── Encoding/LineEnding detection helpers ─────────────────────────────────

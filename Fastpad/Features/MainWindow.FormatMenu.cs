@@ -27,18 +27,30 @@ public partial class MainWindow
 
     private void Font_Click(object sender, RoutedEventArgs e) => ShowFontDialog();
 
+    /// <summary>
+    /// Parses a localized style name into FontStyle + FontWeight.
+    /// </summary>
+    private (FontStyle style, FontWeight weight) ParseFontStyle(string styleName)
+    {
+        var fs = styleName == Localization("Font_StyleItalic") || styleName == Localization("Font_StyleBoldItalic")
+                 ? FontStyles.Italic : FontStyles.Normal;
+        var fw = styleName == Localization("Font_StyleBold") || styleName == Localization("Font_StyleBoldItalic")
+                 ? FontWeights.Bold : FontWeights.Normal;
+        return (fs, fw);
+    }
+
+    /// <summary>
+    /// Finds a system font family by name (case-insensitive), or returns null.
+    /// </summary>
+    private static FontFamily? FindFontFamily(string name)
+    {
+        return Fonts.SystemFontFamilies.FirstOrDefault(f =>
+            string.Equals(f.Source, name, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void ShowFontDialog()
     {
-        var dlg = new Window
-        {
-            Title  = L("Font_Title"),
-            Width  = 450, Height = 380,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner       = this,
-            ResizeMode  = ResizeMode.NoResize,
-            WindowStyle = WindowStyle.SingleBorderWindow
-        };
-        ApplyDialogTheme(dlg);
+        var dlg = CreateDialogWindow(Localization("Font_Title"), 450, 380);
 
         // ── Outer grid: top section (3 list columns) | middle (sample+script) | buttons ──
         var outer = new Grid { Margin = new Thickness(10, 10, 10, 10) };
@@ -64,7 +76,7 @@ public partial class MainWindow
         // Helper: make a label + editable textbox + listbox column
         (TextBox inputBox, ListBox listBox) MakeColumn(string labelKey, int col, IEnumerable<object> items, object selected)
         {
-            var lbl = new TextBlock { Text = L(labelKey), Margin = new Thickness(0, 0, 0, 2) };
+            var lbl = new TextBlock { Text = Localization(labelKey), Margin = new Thickness(0, 0, 0, 2) };
             Grid.SetRow(lbl, 0); Grid.SetColumn(lbl, col); topGrid.Children.Add(lbl);
 
             var tb = new TextBox { Margin = new Thickness(0, 0, 0, 0) };
@@ -105,16 +117,16 @@ public partial class MainWindow
 
         // Style column
         var styles = new[] {
-            L("Font_StyleRegular"),
-            L("Font_StyleItalic"),
-            L("Font_StyleBold"),
-            L("Font_StyleBoldItalic")
+            Localization("Font_StyleRegular"),
+            Localization("Font_StyleItalic"),
+            Localization("Font_StyleBold"),
+            Localization("Font_StyleBoldItalic")
         };
         string currentStyleName = (MainTextBox.FontStyle == FontStyles.Italic && MainTextBox.FontWeight == FontWeights.Bold)
-            ? L("Font_StyleBoldItalic")
-            : MainTextBox.FontWeight == FontWeights.Bold ? L("Font_StyleBold")
-            : MainTextBox.FontStyle == FontStyles.Italic ? L("Font_StyleItalic")
-            : L("Font_StyleRegular");
+            ? Localization("Font_StyleBoldItalic")
+            : MainTextBox.FontWeight == FontWeights.Bold ? Localization("Font_StyleBold")
+            : MainTextBox.FontStyle == FontStyles.Italic ? Localization("Font_StyleItalic")
+            : Localization("Font_StyleRegular");
         var (styleTextBox, styleListBox) = MakeColumn("Font_Style", 2,
             styles.Select(s => (object)s),
             currentStyleName);
@@ -144,10 +156,10 @@ public partial class MainWindow
             MinHeight       = 60
         };
         // border brush bound to theme — set via style later; use a Group box effect
-        var sampleGroupLabel = new TextBlock { Text = L("Font_SampleLabel"), Margin = new Thickness(0, 0, 0, 2) };
+        var sampleGroupLabel = new TextBlock { Text = Localization("Font_SampleLabel"), Margin = new Thickness(0, 0, 0, 2) };
         var sampleText = new TextBlock
         {
-            Text              = L("Font_SampleText"),
+            Text              = Localization("Font_SampleText"),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment   = VerticalAlignment.Center,
             FontFamily        = MainTextBox.FontFamily,
@@ -164,19 +176,19 @@ public partial class MainWindow
 
         // Script ComboBox
         var scriptStack = new StackPanel();
-        scriptStack.Children.Add(new TextBlock { Text = L("Font_Script"), Margin = new Thickness(0, 0, 0, 2) });
+        scriptStack.Children.Add(new TextBlock { Text = Localization("Font_Script"), Margin = new Thickness(0, 0, 0, 2) });
         var scriptCombo = new ComboBox();
-        scriptCombo.Items.Add(L("Font_ScriptWestern"));
+        scriptCombo.Items.Add(Localization("Font_ScriptWestern"));
         scriptCombo.SelectedIndex = 0;
-        ThemeComboBoxDropDown(scriptCombo);
+        DialogThemeHelper.ThemeComboBoxDropDown(scriptCombo);
         scriptStack.Children.Add(scriptCombo);
         Grid.SetColumn(scriptStack, 2);
         midGrid.Children.Add(scriptStack);
 
         // ── Row 4: OK / Cancel ────────────────────────────────────────────────
         var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var btnOk     = new Button { Content = L("Font_OK"),     Width = 75, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(0, 3, 0, 3) };
-        var btnCancel = new Button { Content = L("Font_Cancel"), Width = 75, Padding = new Thickness(0, 3, 0, 3) };
+        var btnOk     = new Button { Content = Localization("Font_OK"),     Width = 75, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(0, 3, 0, 3) };
+        var btnCancel = new Button { Content = Localization("Font_Cancel"), Width = 75, Padding = new Thickness(0, 3, 0, 3) };
         btnPanel.Children.Add(btnOk);
         btnPanel.Children.Add(btnCancel);
         Grid.SetRow(btnPanel, 4);
@@ -187,18 +199,9 @@ public partial class MainWindow
         // ── Live preview sync ─────────────────────────────────────────────────
         void SyncPreview()
         {
-            string famName = fontTextBox.Text;
-            var fam = Fonts.SystemFontFamilies.FirstOrDefault(f =>
-                string.Equals(f.Source, famName, StringComparison.OrdinalIgnoreCase))
-                ?? sampleText.FontFamily;
-
+            var fam = FindFontFamily(fontTextBox.Text) ?? sampleText.FontFamily;
             double sz = double.TryParse(sizeTextBox.Text, out double ps) && ps > 0 ? ps : sampleText.FontSize;
-
-            string styleName = styleTextBox.Text;
-            var fs  = styleName == L("Font_StyleItalic") || styleName == L("Font_StyleBoldItalic")
-                      ? FontStyles.Italic : FontStyles.Normal;
-            var fw  = styleName == L("Font_StyleBold") || styleName == L("Font_StyleBoldItalic")
-                      ? FontWeights.Bold : FontWeights.Normal;
+            var (fs, fw) = ParseFontStyle(styleTextBox.Text);
 
             sampleText.FontFamily = fam;
             sampleText.FontSize   = sz;
@@ -239,9 +242,7 @@ public partial class MainWindow
 
         btnOk.Click += (s, e) =>
         {
-            string famName = fontTextBox.Text;
-            var fam = Fonts.SystemFontFamilies.FirstOrDefault(f =>
-                string.Equals(f.Source, famName, StringComparison.OrdinalIgnoreCase));
+            var fam = FindFontFamily(fontTextBox.Text);
             if (fam != null) MainTextBox.FontFamily = fam;
 
             if (double.TryParse(sizeTextBox.Text, out double sz) && sz > 0)
@@ -251,11 +252,9 @@ public partial class MainWindow
                 MainTextBox.FontSize = sz;
             }
 
-            string styleName = styleTextBox.Text;
-            MainTextBox.FontStyle  = styleName == L("Font_StyleItalic") || styleName == L("Font_StyleBoldItalic")
-                                     ? FontStyles.Italic : FontStyles.Normal;
-            MainTextBox.FontWeight = styleName == L("Font_StyleBold") || styleName == L("Font_StyleBoldItalic")
-                                     ? FontWeights.Bold : FontWeights.Normal;
+            var (fs, fw) = ParseFontStyle(styleTextBox.Text);
+            MainTextBox.FontStyle  = fs;
+            MainTextBox.FontWeight = fw;
 
             LineNumbersTextBlock.FontFamily = MainTextBox.FontFamily;
             LineNumbersTextBlock.FontSize   = MainTextBox.FontSize;
